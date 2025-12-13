@@ -1,0 +1,300 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 4,
+              "triggerAtMinute": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -816,
+        160
+      ],
+      "id": "bd8e569a-e951-4d7e-bcfc-2faf85254d34",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=neofetch&exact_match=true",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -480,
+        160
+      ],
+      "id": "54172fc2-679d-4f19-a17c-8d8d20827fd9",
+      "name": "Get Package Info",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/packages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"={{ $json.name }}\",\n  \"short_name\": \"={{ $json.short_name }}\",\n  \"package_manager\": \"apt\",\n  \"create_at\": \"={{ Math.floor(Date.now()/1000) }}\"//cambiar esto para guardar la fecha que se extrae del paquete\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        336,
+        32
+      ],
+      "id": "082785de-688d-406d-9752-ff112bf2eddd",
+      "name": "Post Package"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/packages",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        240
+      ],
+      "id": "49108ddc-8459-4f16-8464-2a4e6b1a11d6",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        960,
+        256
+      ],
+      "id": "f1700deb-b71a-43c7-ad62-62c90bfbd20e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        752,
+        464
+      ],
+      "id": "358f2a54-1fe4-45e6-b7c6-541dac29d485",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "mljNhQcC7uibCtgl",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1360,
+        192
+      ],
+      "id": "e74cb615-ae98-4a14-bb07-4d8290ce0236",
+      "name": "Post Packages Compativilities"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        32
+      ],
+      "id": "b64aed58-65fd-468e-989d-44f04e95dacf",
+      "name": "Get All Packages By Packagemanager"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos todos los inputs\nconst allInputs = $input.all();\n\n// Buscamos package_id (viene del POST)\nconst apiResponse = allInputs.find(i => i.json.id !== undefined);\nconst package_id = apiResponse.json.id;\n\n// Buscamos el JSON original de Launchpad\nconst launchpadData = allInputs.find(i => i.json.entries !== undefined).json;\nconst entries = launchpadData.entries;\n\nconst result = [];\n\nfor (const entry of entries) {\n  result.push({\n    package_id,\n    version: entry.source_package_version,\n    release_date: String(entry.date_published), // string\n    is_deprecated: false\n  });\n}\n\nreturn result.map(r => ({ json: r }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        240
+      ],
+      "id": "aa717e3c-6cf4-480d-8433-3ba589fd3f8b",
+      "name": "Extract Vesion Info & Add Package ID"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// $json ya es el objeto con body, headers, etc.\nconst responseData = $json;\n\n// Verifica si existe body y entries\nif (!responseData || !responseData.body || !responseData.body.entries || !Array.isArray(responseData.body.entries) || responseData.body.entries.length === 0) {\n  return {\n    json: {\n      error: \"No entries found\",\n      debug_info: {\n        tiene_body: !!responseData?.body,\n        tiene_entries: !!responseData?.body?.entries,\n        num_entries: responseData?.body?.entries?.length || 0,\n        keys: responseData ? Object.keys(responseData) : []\n      }\n    }\n  };\n}\n\n// Obtiene el array de entries\nconst entries = responseData.body.entries;\n\n// Toma la primera entrada\nconst first = entries[0];\n\n// Retorna la información solicitada\nreturn {\n  json: {\n    name: first.source_package_name,\n    short_name: first.source_package_name,\n    package_manager: \"apt\",\n    create_at: String(first.date_published)\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        48
+      ],
+      "id": "58f3abfc-fae8-4c9f-be8d-13f528745b96",
+      "name": "Extract Package Info",
+      "alwaysOutputData": false
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Package Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Package Info": {
+      "main": [
+        [
+          {
+            "node": "Extract Package Info",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Package": {
+      "main": [
+        [
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get All Packages By Packagemanager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Post Packages Compativilities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Packages By Packagemanager": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Vesion Info & Add Package ID": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Package Info": {
+      "main": [
+        [
+          {
+            "node": "Post Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4ee6455a-ebe5-481f-a31b-4fabefc74be1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b4fbb9cac1467f4b276690bb8af6944bc8da28770b6ed373f26bee1a06b25fe4"
+  },
+  "id": "3DUeoN41rxRzJ6sU",
+  "tags": []
+}
