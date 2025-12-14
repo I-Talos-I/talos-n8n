@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:8080/api/packages",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/packages",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"name\": \"={{ $json.name }}\",\n  \"short_name\": \"={{ $json.short_name }}\",\n  \"package_manager\": \"apt\",\n  \"create_at\": \"={{ Math.floor(Date.now()/1000) }}\"//cambiar esto para guardar la fecha que se extrae del paquete\n}",
@@ -19,32 +19,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        496,
-        -144
+        752,
+        208
       ],
       "id": "082785de-688d-406d-9752-ff112bf2eddd",
       "name": "Post Package"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:8080/api/packages",
-        "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {}
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        688,
-        32
-      ],
-      "id": "49108ddc-8459-4f16-8464-2a4e6b1a11d6",
-      "name": "HTTP Request"
     },
     {
       "parameters": {
@@ -53,8 +32,8 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3,
       "position": [
-        960,
-        256
+        2080,
+        -32
       ],
       "id": "f1700deb-b71a-43c7-ad62-62c90bfbd20e",
       "name": "AI Agent"
@@ -66,8 +45,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
       "typeVersion": 1,
       "position": [
-        752,
-        464
+        1952,
+        176
       ],
       "id": "358f2a54-1fe4-45e6-b7c6-541dac29d485",
       "name": "DeepSeek Chat Model",
@@ -80,40 +59,13 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        1360,
-        192
-      ],
-      "id": "e74cb615-ae98-4a14-bb07-4d8290ce0236",
-      "name": "Post Packages Compativilities"
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        880,
-        32
-      ],
-      "id": "b64aed58-65fd-468e-989d-44f04e95dacf",
-      "name": "Get All Packages By Packagemanager"
-    },
-    {
-      "parameters": {
         "jsCode": "// Obtenemos todos los inputs\nconst allInputs = $input.all();\n\n// Buscamos package_id (viene del POST)\nconst apiResponse = allInputs.find(i => i.json.id !== undefined);\nconst package_id = apiResponse.json.id;\n\n// Buscamos el JSON original de Launchpad\nconst launchpadData = allInputs.find(i => i.json.entries !== undefined).json;\nconst entries = launchpadData.entries;\n\nconst result = [];\n\nfor (const entry of entries) {\n  result.push({\n    package_id,\n    version: entry.source_package_version,\n    release_date: String(entry.date_published), // string\n    is_deprecated: false\n  });\n}\n\nreturn result.map(r => ({ json: r }));\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        528,
-        48
+        1024,
+        -16
       ],
       "id": "aa717e3c-6cf4-480d-8433-3ba589fd3f8b",
       "name": "Extract Vesion Info & Add Package ID"
@@ -126,8 +78,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        288,
-        -144
+        512,
+        208
       ],
       "id": "58f3abfc-fae8-4c9f-be8d-13f528745b96",
       "name": "Extract Package Info",
@@ -147,8 +99,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -816,
-        160
+        -1072,
+        32
       ],
       "id": "bd8e569a-e951-4d7e-bcfc-2faf85254d34",
       "name": "Start Apt Flow"
@@ -167,15 +119,15 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -800,
-        400
+        -1776,
+        928
       ],
       "id": "cb1b6432-fd5a-4685-bb0b-2eb01a5ef710",
       "name": "Start Npm Flow"
     },
     {
       "parameters": {
-        "url": "https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=neofetch&exact_match=true",
+        "url": "=https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name={{ $json.source_name }}&exact_match=true",
         "options": {
           "response": {
             "response": {
@@ -188,8 +140,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -480,
-        160
+        -64,
+        16
       ],
       "id": "54172fc2-679d-4f19-a17c-8d8d20827fd9",
       "name": "Get Apt Package Info",
@@ -213,8 +165,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -464,
-        400
+        -1440,
+        928
       ],
       "id": "ac239960-8e56-4cff-a5a0-c5d196450b57",
       "name": "Get Npm Package Info",
@@ -226,10 +178,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:8080/api/packages",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/package-managers",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"name\": \"={{ $json.name }}\",\n  \"short_name\": \"={{ $json.short_name }}\",\n  \"package_manager\": \"apt\",\n  \"create_at\": \"={{ Math.floor(Date.now()/1000) }}\"//cambiar esto para guardar la fecha que se extrae del paquete\n}",
+        "jsonBody": "={\n  \"name\": \"{{ $json.name }}\"\n}",
         "options": {
           "response": {
             "response": {
@@ -241,8 +193,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        432,
-        272
+        704,
+        -304
       ],
       "id": "aae99c40-a0c1-4709-a63e-67bde1b81532",
       "name": "Post Packagemanager"
@@ -261,8 +213,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -800,
-        624
+        -1776,
+        1152
       ],
       "id": "47e3899d-f3e1-450b-8d62-d902d239a4b6",
       "name": "Start Snap Flow"
@@ -291,8 +243,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -464,
-        624
+        -1440,
+        1152
       ],
       "id": "a2a44d20-d0cc-4f30-9c01-df2cb7e1f4a2",
       "name": "Get Snap Package Info",
@@ -303,83 +255,125 @@
     },
     {
       "parameters": {
-        "rules": {
-          "values": [
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "leftValue": "={{ $json.name }}",
-                    "rightValue": "=npm",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    },
-                    "id": "929ac098-25e1-467b-8967-b753f8c55042"
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "Npm Package"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "id": "1c182862-3ac4-4366-a880-75200ded8ce9",
-                    "leftValue": "={{ $json.name }}",
-                    "rightValue": "apt",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "Apt Package"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3.4,
-      "position": [
-        128,
-        400
-      ],
-      "id": "832af520-c756-428a-b71a-a06362f1e07d",
-      "name": "Switch"
-    },
-    {
-      "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// $json ya es el objeto con body, headers, etc.\nconst responseData = $json;\n\n// Verifica si existe body y entries\nif (!responseData || !responseData.body || !responseData.body.entries || !Array.isArray(responseData.body.entries) || responseData.body.entries.length === 0) {\n  return {\n    json: {\n      name: \"npm\"\n    }\n  };\n}\n\n// Solo retorna el nombre del gestor de paquetes\nreturn {\n  json: {\n    name: \"npm\"\n  }\n};"
+        "jsCode": "\nreturn {\n  json: {\n    name: \"apt\"\n  }\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -112,
-        400
+        448,
+        -304
       ],
       "id": "e938600e-d051-4c90-b6bd-e4a87a28607d",
       "name": "Extract Packagemanager Name",
       "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1296,
+        -16
+      ],
+      "id": "345701cb-1aa9-4235-976d-bbc76cb9a85a",
+      "name": "Post Package Version"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1568,
+        -192
+      ],
+      "id": "b6f0e6e3-314e-43b9-ad2d-0355d6d534bd",
+      "name": "Get Our Pacakage Manager"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1552,
+        160
+      ],
+      "id": "7bb6f085-573d-4695-bc29-8df54a1f8157",
+      "name": "Get Our PacakagesByManager"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        -16
+      ],
+      "id": "a1174101-d6fa-4cd9-a8b2-1e373df997b0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2432,
+        -32
+      ],
+      "id": "0cf76333-0c0e-4012-809f-856a8b5d9bb7",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const packageNames = [\n  \"neofetch\",\n  \"htop\",\n  \"curl\",\n  \"wget\",\n  \"git\"\n];\n\n//Crea el array con la lista\nconst items = packageNames.map(name => ({\n  json: {\n    source_name: name\n  }\n}));\n\n// Retorna el array\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        32
+      ],
+      "id": "53057960-37b9-4bdf-b318-fa2dfb93fcaa",
+      "name": "Packages List"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "source_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        -16
+      ],
+      "id": "123171c3-a89d-4c61-bb03-2e42626139c1",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -304,
+        -64
+      ],
+      "id": "9ae103e3-72b2-400b-a502-4706b711b145",
+      "name": "Loop Over Items"
     }
   ],
   "pinData": {},
@@ -389,17 +383,6 @@
         [
           {
             "node": "Extract Vesion Info & Add Package ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "HTTP Request": {
-      "main": [
-        [
-          {
-            "node": "Get All Packages By Packagemanager",
             "type": "main",
             "index": 0
           }
@@ -421,18 +404,7 @@
       "main": [
         [
           {
-            "node": "Post Packages Compativilities",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get All Packages By Packagemanager": {
-      "main": [
-        [
-          {
-            "node": "AI Agent",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
@@ -443,7 +415,7 @@
       "main": [
         [
           {
-            "node": "HTTP Request",
+            "node": "Post Package Version",
             "type": "main",
             "index": 0
           }
@@ -465,7 +437,7 @@
       "main": [
         [
           {
-            "node": "Get Apt Package Info",
+            "node": "Packages List",
             "type": "main",
             "index": 0
           }
@@ -477,6 +449,21 @@
         [
           {
             "node": "Extract Packagemanager Name",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Package Info",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items",
             "type": "main",
             "index": 0
           }
@@ -496,13 +483,7 @@
     },
     "Get Npm Package Info": {
       "main": [
-        [
-          {
-            "node": "Extract Packagemanager Name",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Start Snap Flow": {
@@ -518,31 +499,118 @@
     },
     "Get Snap Package Info": {
       "main": [
+        []
+      ]
+    },
+    "Post Packagemanager": {
+      "main": [
         [
           {
-            "node": "Extract Packagemanager Name",
+            "node": "Extract Package Info",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Vesion Info & Add Package ID",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Post Packagemanager": {
-      "main": [
-        []
-      ]
-    },
-    "Switch": {
-      "main": [
-        [],
-        []
-      ]
-    },
     "Extract Packagemanager Name": {
       "main": [
         [
           {
-            "node": "Switch",
+            "node": "Post Packagemanager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Package Version": {
+      "main": [
+        [
+          {
+            "node": "Get Our Pacakage Manager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Our PacakagesByManager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Our PacakagesByManager": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Our Pacakage Manager": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packages List": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Apt Package Info",
             "type": "main",
             "index": 0
           }
@@ -554,7 +622,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "48da9152-89a4-404c-9203-3410b4679b43",
+  "versionId": "76be29cb-bd71-45e6-bc0d-df014a7c6253",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "b4fbb9cac1467f4b276690bb8af6944bc8da28770b6ed373f26bee1a06b25fe4"
