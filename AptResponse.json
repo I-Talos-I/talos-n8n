@@ -1776,7 +1776,7 @@
       ]
     },
     "headers": {
-      "date": "Fri, 12 Dec 2025 20:08:52 GMT",
+      "date": "Mon, 15 Dec 2025 07:46:25 GMT",
       "server": "gunicorn",
       "x-powered-by": "Zope (www.zope.org), Python (www.python.org)",
       "content-security-policy": "frame-ancestors 'self';",
@@ -1789,9 +1789,10 @@
       "x-lazr-notifications": "[]",
       "x-xss-protection": "1; mode=block",
       "x-vcs-revision": "379e22b8475e3402088a4cdb4a6e7936a4d28414",
-      "x-request-id": "e7965129-10b4-4e90-862c-ce0e1f6eee5d",
-      "x-cache": "MISS from juju-98d295-prod-launchpad-30",
-      "x-cache-lookup": "MISS from juju-98d295-prod-launchpad-30:3128",
+      "x-request-id": "8e189ead-8493-47e2-a6c7-0ecdf2a0f6fa",
+      "age": "447",
+      "x-cache": "HIT from juju-98d295-prod-launchpad-30",
+      "x-cache-lookup": "HIT from juju-98d295-prod-launchpad-30:3128",
       "via": "1.1 juju-98d295-prod-launchpad-30 (squid/4.10)",
       "content-length": "7996",
       "connection": "close"

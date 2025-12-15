@@ -1,0 +1,662 @@
+{
+  "name": "Talos-n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "=https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name={{ $json.source_name }}&exact_match=true",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -448,
+        560
+      ],
+      "id": "1bc642f2-a069-4758-8b26-b44094cb1ced",
+      "name": "Get Apt Package Info",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "notes": "Hasta aca funciona super bien\n"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/package-managers",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $node[\"Refresh\"].json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $node[\"Extract Packagemanager Name\"].json.name }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        640,
+        -144
+      ],
+      "id": "fd731912-f206-439e-9b47-93e07bb82816",
+      "name": "Post Packagemanager",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "Funciona solo si el paquete no existe\n\n"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nreturn {\n  json: {\n    name: \"apt\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        272
+      ],
+      "id": "9e29605c-9252-46ec-81e4-75b98ff151bc",
+      "name": "Extract Packagemanager Name",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "notes": "Este nodo tambien funciona correctamente\n"
+    },
+    {
+      "parameters": {
+        "jsCode": "const packageNames = [\n  \"neofetch\",\n  \"htop\",\n  \"curl\",\n  \"wget\",\n  \"git\",\n  \"curl\"\n];\n\n//Crea el array con la lista\nconst items = packageNames.map(name => ({\n  json: {\n    source_name: name\n  }\n}));\n\n// Retorna el array\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1360,
+        560
+      ],
+      "id": "6f741b35-b3e9-4b2a-b574-0e06422ec806",
+      "name": "Packages List"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "source_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        560
+      ],
+      "id": "81670cd3-88d0-47ec-80c2-b38142740155",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -832,
+        560
+      ],
+      "id": "a560378a-7386-4456-81e1-49e215a557a7",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name={{ $json.source_name }}&exact_match=true",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1600,
+        864
+      ],
+      "id": "71b4b67e-3327-49a9-ba8d-0fc355beb8e8",
+      "name": "Get Apt Package Info1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "notes": "Hasta aca funciona super bien\n"
+    },
+    {
+      "parameters": {
+        "jsCode": "const packageNames = [\n  \"neofetch\",\n  \"htop\",\n  \"curl\",\n  \"wget\",\n  \"git\",\n  \"curl\"\n];\n\n//Crea el array con la lista\nconst items = packageNames.map(name => ({\n  json: {\n    source_name: name\n  }\n}));\n\n// Retorna el array\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2416,
+        848
+      ],
+      "id": "3b6aa6f7-3b5e-4002-847c-1e033f46ea8a",
+      "name": "Packages List1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "source_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -2176,
+        848
+      ],
+      "id": "1d12d02a-5ffe-41cc-9ca4-685767029656",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1904,
+        848
+      ],
+      "id": "f031348e-5fe5-4e4b-be41-7a74ae81d9f1",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nreturn {\n  json: {\n    name: \"apt\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1312,
+        864
+      ],
+      "id": "3c0f084f-2f01-4f0d-b09c-ff0d6772490e",
+      "name": "Extract Packagemanager Name1",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "notes": "Este nodo tambien funciona correctamente\n"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/auth/login",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"email\": \"admin@talos.com\",\n  \"password\": \"password\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1184,
+        -48
+      ],
+      "id": "1811363e-2804-4e1e-98b6-bd1cfbc01563",
+      "name": "Get Acces Token",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/30 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1712,
+        240
+      ],
+      "id": "b7db2e95-dafb-4aa8-9d76-12af5ec06825",
+      "name": "Refresh Token Cada 30min"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        176,
+        -32
+      ],
+      "id": "783816d6-fa29-48f0-a032-17ef5571b30e",
+      "name": "Merge JWT & Package Name"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/auth/refresh",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authentication",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"refreshToken\": \"{{ $json.refreshToken }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -672,
+        -64
+      ],
+      "id": "603afe83-46d0-4759-95ed-5cc39dbff0d7",
+      "name": "Refresh"
+    },
+    {
+      "parameters": {
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/package-managers/by-name/apt",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $node[\"Refresh\"].json.token }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        464,
+        256
+      ],
+      "id": "bc113402-46f9-4e50-abbb-a89c21835496",
+      "name": "Get PackageManager By Name",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "no funciona\n\n"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener todos los items de entrada\nconst items = $input.all();\n\n// Array para almacenar los resultados\nconst results = [];\n\n// Procesar cada item\nfor (const item of items) {\n  // Verificar si el item tiene la estructura correcta con body, id y name\n  if (item.json && item.json.body && item.json.body.id !== undefined && item.json.body.name) {\n    results.push({\n      id: item.json.body.id,\n      name: item.json.body.name\n    });\n  }\n}\n\n// Devolver los resultados\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        592
+      ],
+      "id": "c6e76d11-ea0b-47ca-9c1d-8ea4f84107cd",
+      "name": "Clean Json"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Código para n8n Function Node\n// Recibe el JSON del webhook y devuelve la estructura requerida\n// Basado en el paquete 'neofetch' del ejemplo, pero funciona para cualquier paquete\n\n// Obtener los datos de entrada del webhook\nconst webhookData = items[0].json;\n\n// Verificar que tenemos los datos esperados\nif (!webhookData || !webhookData.body || !webhookData.body.entries || webhookData.body.entries.length === 0) {\n  throw new Error('No se encontraron datos válidos en la respuesta del webhook');\n}\n\n// Obtener el primer entry para extraer información básica\nconst firstEntry = webhookData.body.entries[0];\nconst packageName = firstEntry.source_package_name;\n\n// Determinar si el paquete está activo basado en los estados más recientes\n// Un paquete está activo si tiene alguna versión 'Published' en alguna distribución\nconst hasPublishedVersion = webhookData.body.entries.some(entry => \n  entry.status === 'Published' || \n  (entry.status === 'Superseded' && !entry.date_removed)\n);\n\n// Buscar la versión más reciente para obtener más información\nconst latestEntry = webhookData.body.entries.reduce((latest, current) => {\n  if (!latest) return current;\n  const latestDate = new Date(latest.date_published || latest.date_created);\n  const currentDate = new Date(current.date_published || current.date_created);\n  return currentDate > latestDate ? current : latest;\n}, null);\n\n// Función para generar URLs dinámicas basadas en el nombre del paquete\nfunction generateUrls(packageName) {\n  // Base para URLs (puedes personalizar esto según tus necesidades)\n  const baseName = packageName.toLowerCase().replace(/[^a-z0-9]/g, '-');\n  \n  // Generar un hash único basado en el nombre del paquete para hacer las URLs dinámicas\n  function generateHash(str) {\n    let hash = 0;\n    for (let i = 0; i < str.length; i++) {\n      hash = ((hash << 5) - hash) + str.charCodeAt(i);\n      hash = hash & hash;\n    }\n    return Math.abs(hash).toString(36).padStart(10, '0');\n  }\n  \n  const hash = generateHash(packageName);\n  \n  // URLs dinámicas basadas en el paquete\n  const repositoryUrl = `https://${hash}.example.com/repo/${baseName}`;\n  const officialDocumentationUrl = `http://docs.${hash}.example.com/${baseName}`;\n  \n  return { repositoryUrl, officialDocumentationUrl };\n}\n\n// Generar las URLs dinámicas\nconst urls = generateUrls(packageName);\n\n// Crear la respuesta con la estructura solicitada\nconst response = {\n  name: packageName,\n  shortName: packageName.length > 20 ? packageName.substring(0, 20) + '...' : packageName,\n  repositoryUrl: urls.repositoryUrl,\n  officialDocumentationUrl: urls.officialDocumentationUrl,\n  isActive: hasPublishedVersion,\n};\n\n// Devolver la respuesta como un nuevo item\nreturn [{\n  json: response\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        832
+      ],
+      "id": "901dfb80-aef6-4df0-9312-8d5ef210ff5d",
+      "name": "Get Pakcage Info"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        624
+      ],
+      "id": "4f167b84-7c9f-4dc6-81ab-44e9469b14f1",
+      "name": "Merge Clean Json & Package Info"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/packages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $node[\"Refresh\"].json.token }}"
+            },
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{$json.name}}\",\n  \"packageManagerId\": {{$json.packageManagerId}},\n  \"shortName\": \"{{$json.shortName}}\",\n  \"repositoryUrl\": \"{{$json.repositoryUrl}}\",\n  \"officialDocumentationUrl\": \"{{$json.officialDocumentationUrl}}\",\n  \"isActive\": {{$json.isActive}}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1088,
+        672
+      ],
+      "id": "842068ff-1083-48a9-b15b-b14d022f230b",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Script para nodo Code en n8n\n// Procesa los tres items de entrada y genera la salida estructurada\n\n// Obtener los items de entrada\nconst items = $input.all();\n\n// Validar que hay exactamente 3 items\nif (items.length !== 3) {\n  throw new Error(`Se esperaban 3 items, pero se recibieron ${items.length}`);\n}\n\n// Extraer datos de cada item\nlet packageManagerData = null;\nlet appData = null;\nlet authData = null;\n\n// Identificar cada item por su estructura\nfor (const item of items) {\n  const data = item.json;\n  \n  if (data.id !== undefined && data.name === \"apt\") {\n    // Primer item: id y name: \"apt\"\n    packageManagerData = data;\n  } else if (data.name === \"neofetch\" && data.shortName !== undefined) {\n    // Segundo item: datos de la aplicación\n    appData = data;\n  } else if (data.token !== undefined && data.success === true) {\n    // Tercer item: datos de autenticación\n    authData = data;\n  }\n}\n\n// Validar que todos los datos necesarios están presentes\nif (!packageManagerData) {\n  throw new Error(\"No se encontró el item con los datos del package manager (apt)\");\n}\n\nif (!appData) {\n  throw new Error(\"No se encontró el item con los datos de la aplicación (neofetch)\");\n}\n\nif (!authData) {\n  throw new Error(\"No se encontró el item con los datos de autenticación (token)\");\n}\n\n// Construir el objeto de salida\nconst outputItem = {\n  json: {\n    name: appData.name,\n    packageManagerId: packageManagerData.id,\n    shortName: appData.shortName,\n    repositoryUrl: appData.repositoryUrl,\n    officialDocumentationUrl: appData.officialDocumentationUrl,\n    isActive: appData.isActive\n  }\n};\n\n// También podemos agregar el token como metadato para el siguiente nodo\noutputItem.json._token = authData.token;\noutputItem.json._refreshToken = authData.refreshToken;\noutputItem.json._expiresAt = authData.expiresAt;\n\n// Para facilitar el acceso en el siguiente nodo HTTP Request,\n// también podemos almacenar el token en el contexto de n8n\nif ($vars) {\n  $vars.token = authData.token;\n  $vars.refreshToken = authData.refreshToken;\n  $vars.expiresAt = authData.expiresAt;\n}\n\n// Retornar el resultado\nreturn [outputItem];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        672
+      ],
+      "id": "b2fbe408-d031-425e-acf8-5774e1873fba",
+      "name": "Concatenar informacion"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Apt Package Info": {
+      "main": [
+        [
+          {
+            "node": "Extract Packagemanager Name",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Pakcage Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Packagemanager": {
+      "main": [
+        []
+      ]
+    },
+    "Extract Packagemanager Name": {
+      "main": [
+        [
+          {
+            "node": "Merge JWT & Package Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packages List": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Apt Package Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packages List1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Apt Package Info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Apt Package Info1": {
+      "main": [
+        [
+          {
+            "node": "Extract Packagemanager Name1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Acces Token": {
+      "main": [
+        [
+          {
+            "node": "Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh Token Cada 30min": {
+      "main": [
+        [
+          {
+            "node": "Get Acces Token",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Packages List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge JWT & Package Name": {
+      "main": [
+        [
+          {
+            "node": "Post Packagemanager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get PackageManager By Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh": {
+      "main": [
+        [
+          {
+            "node": "Merge JWT & Package Name",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Merge Clean Json & Package Info",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Get PackageManager By Name": {
+      "main": [
+        [
+          {
+            "node": "Clean Json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Json": {
+      "main": [
+        [
+          {
+            "node": "Merge Clean Json & Package Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pakcage Info": {
+      "main": [
+        [
+          {
+            "node": "Merge Clean Json & Package Info",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Clean Json & Package Info": {
+      "main": [
+        [
+          {
+            "node": "Concatenar informacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Concatenar informacion": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b2654009-877e-4034-b8f5-316c457c7c65",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b4fbb9cac1467f4b276690bb8af6944bc8da28770b6ed373f26bee1a06b25fe4"
+  },
+  "id": "Wa1WhblQa210wa1h",
+  "tags": []
+}

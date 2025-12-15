@@ -1,0 +1,834 @@
+{
+  "name": "Talos-n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/packages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"={{ $json.name }}\",\n  \"short_name\": \"={{ $json.short_name }}\",\n  \"package_manager\": \"apt\",\n  \"create_at\": \"={{ Math.floor(Date.now()/1000) }}\"//cambiar esto para guardar la fecha que se extrae del paquete\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        752
+      ],
+      "id": "2c05b498-c146-4f09-bbe2-875756735d99",
+      "name": "Post Package"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2528,
+        304
+      ],
+      "id": "d7d0706d-ce94-4bc9-9054-722e1e9ac077",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        2512,
+        576
+      ],
+      "id": "21ce9e72-b700-41b0-ba96-b259a91d089b",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "mljNhQcC7uibCtgl",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos todos los inputs\nconst allInputs = $input.all();\n\n// Buscamos package_id (viene del POST)\nconst apiResponse = allInputs.find(i => i.json.id !== undefined);\nconst package_id = apiResponse.json.id;\n\n// Buscamos el JSON original de Launchpad\nconst launchpadData = allInputs.find(i => i.json.entries !== undefined).json;\nconst entries = launchpadData.entries;\n\nconst result = [];\n\nfor (const entry of entries) {\n  result.push({\n    package_id,\n    version: entry.source_package_version,\n    release_date: String(entry.date_published), // string\n    is_deprecated: false\n  });\n}\n\nreturn result.map(r => ({ json: r }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        384
+      ],
+      "id": "07367e0b-7c18-4158-9f01-70c35aa1b2cb",
+      "name": "Extract Vesion Info & Add Package ID"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// $json ya es el objeto con body, headers, etc.\nconst responseData = $json;\n\n// Verifica si existe body y entries\nif (!responseData || !responseData.body || !responseData.body.entries || !Array.isArray(responseData.body.entries) || responseData.body.entries.length === 0) {\n  return {\n    json: {\n      error: \"No entries found\",\n      debug_info: {\n        tiene_body: !!responseData?.body,\n        tiene_entries: !!responseData?.body?.entries,\n        num_entries: responseData?.body?.entries?.length || 0,\n        keys: responseData ? Object.keys(responseData) : []\n      }\n    }\n  };\n}\n\n// Obtiene el array de entries\nconst entries = responseData.body.entries;\n\n// Toma la primera entrada\nconst first = entries[0];\n\n// Retorna la información solicitada\nreturn {\n  json: {\n    name: first.source_package_name,\n    short_name: first.source_package_name,\n    package_manager: \"apt\",\n    create_at: String(first.date_published)\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        752
+      ],
+      "id": "24526cb2-bf84-4c10-836a-73a8a897236c",
+      "name": "Extract Package Info",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "notes": "Cambiar para retornar la info correcta\n"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 4,
+              "triggerAtMinute": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1440,
+        352
+      ],
+      "id": "4efb587f-9ab1-438e-a51a-306f878988ee",
+      "name": "Start Apt Flow"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name={{ $json.source_name }}&exact_match=true",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -400,
+        368
+      ],
+      "id": "1bc642f2-a069-4758-8b26-b44094cb1ced",
+      "name": "Get Apt Package Info",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "notes": "Hasta aca funciona super bien\n"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/package-managers",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjgiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4tc2VyZ2lvIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvZW1haWxhZGRyZXNzIjoiYWRtaW5AdGFsb3MuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiYWRtaW4iLCJleHAiOjE3NjU3NzQxMTYsImlzcyI6IlRhbG9zQXBpIiwiYXVkIjoiVGFsb3NBcGlDbGllbnQifQ.HAKvFbLVXDL-fgiTb8WlYtt6U012AWyXLX_9G88uRdc"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $json.name }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        288,
+        0
+      ],
+      "id": "fd731912-f206-439e-9b47-93e07bb82816",
+      "name": "Post Packagemanager",
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "Funciona\n"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nreturn {\n  json: {\n    name: \"apt\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9e29605c-9252-46ec-81e4-75b98ff151bc",
+      "name": "Extract Packagemanager Name",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "notes": "Este nodo tambien funciona correctamente\n"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1472,
+        384
+      ],
+      "id": "ec156eed-dd41-4697-a3a1-4d98dd68a7ae",
+      "name": "Post Package Version"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1920,
+        816
+      ],
+      "id": "b94e6cde-cebc-4505-b634-a132dcbb8966",
+      "name": "Get Our Pacakage Manager"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2048,
+        608
+      ],
+      "id": "4b2a07c2-9cd6-430a-ad8a-a2c26014ae8e",
+      "name": "Get Our PacakagesByManager"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        352
+      ],
+      "id": "1f063d70-20e4-4876-b764-34803a2afed0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2896,
+        688
+      ],
+      "id": "681569cb-37c7-44a7-a01f-fe28d7028fbd",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const packageNames = [\n  \"neofetch\",\n  \"htop\",\n  \"curl\",\n  \"wget\",\n  \"git\",\n  \"curl\"\n];\n\n//Crea el array con la lista\nconst items = packageNames.map(name => ({\n  json: {\n    source_name: name\n  }\n}));\n\n// Retorna el array\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1216,
+        352
+      ],
+      "id": "6f741b35-b3e9-4b2a-b574-0e06422ec806",
+      "name": "Packages List"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "source_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        352
+      ],
+      "id": "81670cd3-88d0-47ec-80c2-b38142740155",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -704,
+        352
+      ],
+      "id": "a560378a-7386-4456-81e1-49e215a557a7",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1d7420b5-3a4a-4e30-90ff-3a0a631159f5",
+              "leftValue": "={{$json.error?.status}}",
+              "rightValue": 409,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        288,
+        240
+      ],
+      "id": "275276bf-15ea-42db-9e8f-f6c456301bb1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 4,
+              "triggerAtMinute": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1824,
+        1712
+      ],
+      "id": "7a70fb4b-3915-4404-b91f-c5cc55095bb5",
+      "name": "Start Apt Flow1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name={{ $json.source_name }}&exact_match=true",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -784,
+        1728
+      ],
+      "id": "71b4b67e-3327-49a9-ba8d-0fc355beb8e8",
+      "name": "Get Apt Package Info1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "notes": "Hasta aca funciona super bien\n"
+    },
+    {
+      "parameters": {
+        "jsCode": "const packageNames = [\n  \"neofetch\",\n  \"htop\",\n  \"curl\",\n  \"wget\",\n  \"git\",\n  \"curl\"\n];\n\n//Crea el array con la lista\nconst items = packageNames.map(name => ({\n  json: {\n    source_name: name\n  }\n}));\n\n// Retorna el array\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        1712
+      ],
+      "id": "3b6aa6f7-3b5e-4002-847c-1e033f46ea8a",
+      "name": "Packages List1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "source_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1360,
+        1712
+      ],
+      "id": "1d12d02a-5ffe-41cc-9ca4-685767029656",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1088,
+        1712
+      ],
+      "id": "f031348e-5fe5-4e4b-be41-7a74ae81d9f1",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nreturn {\n  json: {\n    name: \"apt\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        1728
+      ],
+      "id": "3c0f084f-2f01-4f0d-b09c-ff0d6772490e",
+      "name": "Extract Packagemanager Name1",
+      "alwaysOutputData": false,
+      "notesInFlow": true,
+      "notes": "Este nodo tambien funciona correctamente\n"
+    },
+    {
+      "parameters": {
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/package-managers",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjgiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4tc2VyZ2lvIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvZW1haWxhZGRyZXNzIjoiYWRtaW5AdGFsb3MuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiYWRtaW4iLCJleHAiOjE3NjU3Nzc0NTAsImlzcyI6IlRhbG9zQXBpIiwiYXVkIjoiVGFsb3NBcGlDbGllbnQifQ.l5Iha3ZCTLL_tw8T6gRJRDyfe8-a5HdFMf4uee8cf98"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        608,
+        0
+      ],
+      "id": "9647f163-ba23-473b-8bf1-0d9d1cbcf1c0",
+      "name": "Get Package Manager By Name"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/auth/login",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"email\": \"admin@talos.com\",\n  \"password\": \"password\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -848,
+        -64
+      ],
+      "id": "1811363e-2804-4e1e-98b6-bd1cfbc01563",
+      "name": "Get Acces Token"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://talos-server-cd09897a8ca1.herokuapp.com/api/v1/auth/refresh",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authentication",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "x-api-key",
+              "value": "njYkM5jkhozemXUfka/uo/jxBRP+ovu/mqBPX/p43wUQZdaJxYQGjKWqbXxqiExZXYx64eIndKCZ89VNmHzpcA=="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"refreshToken\": \"{{ $json.refreshToken }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -640,
+        -64
+      ],
+      "id": "603afe83-46d0-4759-95ed-5cc39dbff0d7",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/30 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1120,
+        -64
+      ],
+      "id": "b7db2e95-dafb-4aa8-9d76-12af5ec06825",
+      "name": "Refresh Token Cada 30min"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Post Package": {
+      "main": [
+        [
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Vesion Info & Add Package ID": {
+      "main": [
+        [
+          {
+            "node": "Post Package Version",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Package Info": {
+      "main": [
+        [
+          {
+            "node": "Post Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Apt Flow": {
+      "main": [
+        [
+          {
+            "node": "Packages List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Apt Package Info": {
+      "main": [
+        [
+          {
+            "node": "Extract Packagemanager Name",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Package Info",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Packagemanager": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Packagemanager Name": {
+      "main": [
+        [
+          {
+            "node": "Post Packagemanager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Package Version": {
+      "main": [
+        [
+          {
+            "node": "Get Our Pacakage Manager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Our PacakagesByManager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Our PacakagesByManager": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packages List": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Apt Package Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Package Manager By Name",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Vesion Info & Add Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Apt Flow1": {
+      "main": [
+        [
+          {
+            "node": "Packages List1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packages List1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Apt Package Info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Apt Package Info1": {
+      "main": [
+        [
+          {
+            "node": "Extract Packagemanager Name1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Acces Token": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh Token Cada 30min": {
+      "main": [
+        [
+          {
+            "node": "Get Acces Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d8c645d5-bf37-45a0-a909-d8f56aba4796",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b4fbb9cac1467f4b276690bb8af6944bc8da28770b6ed373f26bee1a06b25fe4"
+  },
+  "id": "Wa1WhblQa210wa1h",
+  "tags": []
+}
